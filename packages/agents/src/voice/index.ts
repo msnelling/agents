@@ -1016,8 +1016,10 @@ export function withVoice<TBase extends AgentLike>(
         "turn.abort_requested",
         "barge_in"
       );
-      if (!this.#cm.abortPipeline(connection.id)) return;
+      // The client may still be playing a reply whose pipeline has finished,
+      // so playback stops on every speech start, not only while one runs.
       this.#sendJSON(connection, { type: "playback_interrupt" });
+      if (!this.#cm.abortPipeline(connection.id)) return;
       this.#sendJSON(connection, { type: "status", status: "listening" });
       this.onInterrupt(connection);
     }

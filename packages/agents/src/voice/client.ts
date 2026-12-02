@@ -94,6 +94,16 @@ export interface VoiceClientOptions {
   silenceThreshold?: number;
   /** How long silence must last before sending end_of_speech (ms). @default 500 */
   silenceDurationMs?: number;
+  /**
+   * Who decides that the user is talking over agent playback.
+   * - `"audio-level"`: the client stops playback when mic level stays above
+   *   `interruptThreshold` for `interruptChunks` chunks, and tells the server.
+   * - `"server"`: the client never interrupts on level and stops playback only
+   *   on the server's `playback_interrupt`, sent when the transcriber detects
+   *   speech. Background noise then cannot cut the agent off.
+   * @default "audio-level"
+   */
+  interruptDetection?: "audio-level" | "server";
   /** RMS threshold for detecting user speech during agent playback. @default 0.05 */
   interruptThreshold?: number;
   /** Consecutive high-RMS chunks needed to trigger an interrupt. @default 2 */
@@ -326,6 +336,7 @@ export class VoiceClient {
   // Options (with defaults applied)
   #silenceThreshold: number;
   #silenceDurationMs: number;
+  #interruptDetection: "audio-level" | "server";
   #interruptThreshold: number;
   #interruptChunks: number;
   #maxTranscriptMessages: number;
@@ -367,6 +378,7 @@ export class VoiceClient {
     this.#options = options;
     this.#silenceThreshold = options.silenceThreshold ?? 0.04;
     this.#silenceDurationMs = options.silenceDurationMs ?? 500;
+    this.#interruptDetection = options.interruptDetection ?? "audio-level";
     this.#interruptThreshold = options.interruptThreshold ?? 0.05;
     this.#interruptChunks = options.interruptChunks ?? 2;
     this.#maxTranscriptMessages = options.maxTranscriptMessages ?? 200;
@@ -1339,7 +1351,11 @@ export class VoiceClient {
     this.#emit("audiolevelchange", rms);
 
     // Interruption detection: user speaking during agent playback
-    if (this.#isPlaying && rms > this.#interruptThreshold) {
+    if (
+      this.#interruptDetection === "audio-level" &&
+      this.#isPlaying &&
+      rms > this.#interruptThreshold
+    ) {
       this.#interruptChunkCount++;
       if (this.#interruptChunkCount >= this.#interruptChunks) {
         this.#diagnostics.emit("speech.interrupt_detected");

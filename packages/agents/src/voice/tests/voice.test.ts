@@ -933,7 +933,9 @@ describe("VoiceAgent — transcriber readiness", () => {
       expect(errorLog).toHaveBeenCalledWith(
         expect.objectContaining({
           stage: "transcriber_runtime",
-          error: expect.objectContaining({ message: "current session failure" })
+          error: expect.objectContaining({
+            message: "current session failure"
+          })
         })
       );
     } finally {
@@ -2536,6 +2538,35 @@ describe("VoiceAgent — interrupt", () => {
 
     ws.send(new ArrayBuffer(5000));
     await waitForType(ws, "transcript_interim");
+
+    sendJSON(ws, { type: "_get_counts" });
+    const counts = (await waitForType(ws, "_counts")) as Record<
+      string,
+      unknown
+    >;
+    expect(counts.interrupt).toBe(0);
+
+    ws.close();
+  });
+
+  it("tells the client to stop playback on speech start after the reply finished generating", async () => {
+    const { ws } = await connectWS(uniquePath());
+    await waitForStatus(ws, "idle");
+
+    sendJSON(ws, { type: "start_call" });
+    await waitForStatus(ws, "listening");
+
+    // The pipeline has finished, but the client may still be playing its queued audio.
+    sendJSON(ws, { type: "text_message", text: "short response" });
+    await waitForType(ws, "transcript_end");
+    await waitForStatus(ws, "listening");
+
+    ws.send(new ArrayBuffer(5000));
+    const interrupt = (await waitForType(ws, "playback_interrupt")) as Record<
+      string,
+      unknown
+    >;
+    expect(interrupt).toEqual({ type: "playback_interrupt" });
 
     sendJSON(ws, { type: "_get_counts" });
     const counts = (await waitForType(ws, "_counts")) as Record<

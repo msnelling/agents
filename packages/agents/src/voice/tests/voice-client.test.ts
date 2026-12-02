@@ -558,7 +558,10 @@ describe("VoiceClient interim transcript lifecycle", () => {
 
     client.connect();
     transport.receive(
-      JSON.stringify({ type: "transcript_interim", text: "new live utterance" })
+      JSON.stringify({
+        type: "transcript_interim",
+        text: "new live utterance"
+      })
     );
 
     transport.receive(JSON.stringify({ type: "playback_interrupt" }));
@@ -622,6 +625,31 @@ describe("VoiceClient playback interrupt", () => {
       transport.receive(JSON.stringify({ type: "playback_interrupt" }))
     ).not.toThrow();
 
+    expect(source.stopped).toBe(true);
+  });
+
+  it("leaves barge-in to the server when interruptDetection is server", async () => {
+    const transport = new MockTransport();
+    const audioInput = new FakeAudioInput();
+    const client = new VoiceClient({
+      agent: "test-agent",
+      transport,
+      audioInput,
+      interruptDetection: "server"
+    });
+
+    client.connect();
+    transport.receive(JSON.stringify({ type: "audio_config", format: "mp3" }));
+    await client.startCall();
+    transport.receive(new ArrayBuffer(4));
+    const source = await waitForConnectedSource();
+
+    for (let i = 0; i < 10; i++) audioInput.onAudioLevel?.(0.9);
+
+    expect(source.stopped).toBe(false);
+    expect(transport.sentJSON).not.toContainEqual({ type: "interrupt" });
+
+    transport.receive(JSON.stringify({ type: "playback_interrupt" }));
     expect(source.stopped).toBe(true);
   });
 

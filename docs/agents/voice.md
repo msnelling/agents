@@ -376,12 +376,13 @@ Use a `MediaDeviceInfo.deviceId` from `navigator.mediaDevices.enumerateDevices()
 
 #### Tuning Options
 
-| Option               | Type     | Default | Description                                      |
-| -------------------- | -------- | ------- | ------------------------------------------------ |
-| `silenceThreshold`   | `number` | `0.04`  | RMS below this is silence                        |
-| `silenceDurationMs`  | `number` | `500`   | Silence duration before `end_of_speech` (ms)     |
-| `interruptThreshold` | `number` | `0.05`  | RMS to detect speech during playback             |
-| `interruptChunks`    | `number` | `2`     | Consecutive high-RMS chunks to trigger interrupt |
+| Option               | Type                        | Default         | Description                                                                    |
+| -------------------- | --------------------------- | --------------- | ------------------------------------------------------------------------------ |
+| `silenceThreshold`   | `number`                    | `0.04`          | RMS below this is silence                                                      |
+| `silenceDurationMs`  | `number`                    | `500`           | Silence duration before `end_of_speech` (ms)                                   |
+| `interruptDetection` | `"audio-level" \| "server"` | `"audio-level"` | `"server"` stops playback only when the transcriber hears speech, not on noise |
+| `interruptThreshold` | `number`                    | `0.05`          | RMS to detect speech during playback                                           |
+| `interruptChunks`    | `number`                    | `2`             | Consecutive high-RMS chunks to trigger interrupt                               |
 
 Changing tuning options triggers a client reconnect (the connection key includes them).
 

@@ -273,13 +273,14 @@ export function useVoiceAgent(
 
   const connectionKey = useMemo(
     () =>
-      `${options.agent}:${options.name ?? "default"}:${options.host ?? ""}:${options.silenceThreshold ?? ""}:${options.silenceDurationMs ?? ""}:${options.interruptThreshold ?? ""}:${options.interruptChunks ?? ""}:${queryString}`,
+      `${options.agent}:${options.name ?? "default"}:${options.host ?? ""}:${options.silenceThreshold ?? ""}:${options.silenceDurationMs ?? ""}:${options.interruptDetection ?? ""}:${options.interruptThreshold ?? ""}:${options.interruptChunks ?? ""}:${queryString}`,
     [
       options.agent,
       options.name,
       options.host,
       options.silenceThreshold,
       options.silenceDurationMs,
+      options.interruptDetection,
       options.interruptThreshold,
       options.interruptChunks,
       queryString
